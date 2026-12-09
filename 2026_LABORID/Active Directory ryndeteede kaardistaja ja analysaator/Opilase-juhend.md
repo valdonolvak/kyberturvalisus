@@ -32,10 +32,24 @@ Kujuta ette, et oled saanud kätte **ühe tavalise kasutaja konto** (nagu päris
 
 ## Eeltingimus — püstita laborikeskkond (server, AD, ohvrikontod)
 
-Enne BloodHoundi tööd pane laborikeskkond ise püsti: ülenda Windows Server domeenikontrolleriks ja külva sisse ohvrikontod. Need sammud tee **Windows Serveris** (PowerShell administraatorina).
+Enne BloodHoundi tööd pane laborikeskkond ise püsti: ülenda Windows Server domeenikontrolleriks ja külva sisse ohvrikontod. Need sammud tee **Windows Serveris** (administraatorina).
+
+> **GUI või PowerShell — tee üks, mitte mõlemat.** Iga sammu juures on esmalt **GUI** (graafiline) variant ja seejärel sama tulemus PowerShelliga. **Kui tegid sammu GUI-ga, jäta selle sammu PowerShell vahele.**
 
 ### E1 — Serverile staatiline IP ja iseendale osutav DNS
 
+**GUI:**
+1. Ava **Juhtpaneel → Võrgu- ja ühiskasutuskeskus → Muuda adapteri sätteid** (või Server Manager → Local Server → klõpsa võrguühenduse nimel).
+2. Paremklõps võrguadapteril → **Atribuudid (Properties)**.
+3. Vali **Internet Protocol Version 4 (TCP/IPv4)** → **Atribuudid**.
+4. Vali **Kasuta järgmist IP-aadressi** ja sisesta (näide vmbr = 30):
+   - IP-aadress: `10.0.30.10`
+   - Alamvõrgumask: `255.255.255.0`
+   - Vaikelüüs: `10.0.30.1`
+5. Vali **Kasuta järgmisi DNS-serveri aadresse** → Eelistatud DNS: `127.0.0.1`.
+6. **OK**.
+
+**Või sama PowerShelliga** (kui GUI-d ei kasutanud):
 ```powershell
 Get-NetAdapter        # leia võrguliidese nimi (nt "Ethernet")
 
@@ -50,19 +64,35 @@ Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
 
 Domeeninimeks pane **`hkhk.local`**.
 
+**GUI:**
+1. **Server Manager → Manage → Add Roles and Features** → **Next** kuni **Server Roles**.
+2. Märgi **Active Directory Domain Services** → avanevas aknas nõustu **Add Features** → **Next** → **Install**.
+3. Pärast paigaldust klõpsa Server Manageri ülanurgas **kollasel hoiatuslipul → Promote this server to a domain controller**.
+4. Vali **Add a new forest** → **Root domain name:** `hkhk.local` → **Next**.
+5. Sea **DSRM parool** (taasterežiimi parool, jäta meelde) → **Next** kuni lõpuni → **Install**.
+6. Server taaskäivitub ise. **DNS-roll lisatakse automaatselt** DC ülendamise käigus.
+
+**Või sama PowerShelliga** (kui GUI-d ei kasutanud):
 ```powershell
 Install-WindowsFeature AD-Domain-Services, DNS -IncludeManagementTools
 Install-ADDSForest -DomainName "hkhk.local" -InstallDNS -Force
 ```
 
-Server taaskäivitub ise. Pärast seda on sul domeen `hkhk.local` ja töötav domeenikontroller. (Täpsem, graafiline läbikäik on Windows Serveri haldamise õppematerjalis.)
+Pärast taaskäivitust on sul domeen `hkhk.local` ja töötav domeenikontroller. (Täpsem graafiline läbikäik on Windows Serveri haldamise õppematerjalis.)
 
 > **Miks:** AD DS roll muudab serveri **domeenikontrolleriks** — see hoiab kõiki kontosid, gruppe ja õigusi. Ilma selleta pole domeeni, mida uurida. DNS-roll tuleb kaasa, sest AD ei tööta ilma DNS-ita.
 
 ### E3 — Lisa ohvrikontod: käivita `Seed-ADLabor.ps1`
 
-Kopeeri `Seed-ADLabor.ps1` serverisse ja jooksuta **Domain Admins** õigustes:
+Kopeeri `Seed-ADLabor.ps1` serverisse ja jooksuta **Domain Admins** õigustes. (Skript on nii või teisiti PowerShell — alljärgnevalt graafiline ja käsurea viis selle **käivitamiseks**.)
 
+**GUI (graafiline käivitus):**
+1. Ava **Windows PowerShell ISE** administraatorina (Start → paremklõps „Windows PowerShell ISE" → **Run as administrator**).
+2. **File → Open** → vali `Seed-ADLabor.ps1`.
+3. Vajuta **Run Script (F5)**.
+   - Kui tuleb käivituspoliitika hoiatus, luba ajutiselt: menüüst või käsurealt `Set-ExecutionPolicy -Scope Process RemoteSigned`.
+
+**Või käsureal** (kui ISE-t ei kasutanud):
 ```powershell
 Set-ExecutionPolicy -Scope Process RemoteSigned
 .\Seed-ADLabor.ps1

@@ -21,17 +21,62 @@ Kujuta ette, et oled saanud kätte **ühe tavalise kasutaja konto** (nagu päris
 **Mis sul on olemas:**
 - **Kali Linux** ründejaam
 - **Windows 11** domeeniga liitunud tööjaam
-- **Laboridomeen** `hkhk.local`, domeenikontroller `SERVER.hkhk.local` (IP `10.0.30.10`) 
-> **NB!** Vajadusel lisa ise AD ja DNS teenused Windows2019 CVE serverile ning domeeninimeks pane siis hkhk.local ja vaata, et AD serveri IP oleks 10.0.XXX.10, kus siis XXX on sinu VMi vmbr number.
-- **Üks konto:** `jaan.tamm` / `Suvi2026!` — rohkem sulle ei anta, ülejäänu pead ise avastama.
+- **Windows Server 2019** — selle **ülendad ise domeenikontrolleriks** (vt „Eeltingimus" allpool)
+- Ründekonto, millega pärast keskkonna püstitust tööle hakkad: `jaan.tamm` / `Suvi2026!` — rohkem sa ei kasuta, ülejäänu pead ise avastama
+
+> **IP-skeem:** AD-serveri IP on `10.0.XXX.10`, kus `XXX` on sinu VMi **vmbr number**. Alljärgnevad näited kasutavad `10.0.30.10` (vmbr = 30) ja domeeni `hkhk.local` — asenda oma võrgu väärtustega.
 
 > **Paroolimärkus:** laboriparoolis on `!`. Kali bash'is kasuta paroolide ümber **ülakomasid** `'...'` (nt `'Suvi2026!'`), mitte jutumärke — muidu jääd `dquote>` ootejärge.
 
 ---
 
+## Eeltingimus — püstita laborikeskkond (server, AD, ohvrikontod)
+
+Enne BloodHoundi tööd pane laborikeskkond ise püsti: ülenda Windows Server domeenikontrolleriks ja külva sisse ohvrikontod. Need sammud tee **Windows Serveris** (PowerShell administraatorina).
+
+### E1 — Serverile staatiline IP ja iseendale osutav DNS
+
+```powershell
+Get-NetAdapter        # leia võrguliidese nimi (nt "Ethernet")
+
+# Näide: vmbr = 30 -> 10.0.30.10. Kasuta oma XXX-i.
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 10.0.30.10 -PrefixLength 24 -DefaultGateway 10.0.30.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 127.0.0.1
+```
+
+> **Miks:** domeenikontroller peab olema **püsiva IP-ga** — kliendid ja tööriistad peavad ta alati samast kohast leidma. Ja ta peab olema **ise DNS-server** (DNS osutab `127.0.0.1` ehk iseendale), sest Active Directory tugineb täielikult DNS-ile: domeeni, kontrolleri ja teenuste leidmine käib DNS-kirjete kaudu.
+
+### E2 — Lisa AD DS + DNS roll ja ülenda domeenikontrolleriks
+
+Domeeninimeks pane **`hkhk.local`**.
+
+```powershell
+Install-WindowsFeature AD-Domain-Services, DNS -IncludeManagementTools
+Install-ADDSForest -DomainName "hkhk.local" -InstallDNS -Force
+```
+
+Server taaskäivitub ise. Pärast seda on sul domeen `hkhk.local` ja töötav domeenikontroller. (Täpsem, graafiline läbikäik on Windows Serveri haldamise õppematerjalis.)
+
+> **Miks:** AD DS roll muudab serveri **domeenikontrolleriks** — see hoiab kõiki kontosid, gruppe ja õigusi. Ilma selleta pole domeeni, mida uurida. DNS-roll tuleb kaasa, sest AD ei tööta ilma DNS-ita.
+
+### E3 — Lisa ohvrikontod: käivita `Seed-ADLabor.ps1`
+
+Kopeeri `Seed-ADLabor.ps1` serverisse ja jooksuta **Domain Admins** õigustes:
+
+```powershell
+Set-ExecutionPolicy -Scope Process RemoteSigned
+.\Seed-ADLabor.ps1
+```
+
+Skript loob kasutajad ja grupid **tahtlike väärseadistustega** — just need kontod, mida sa BloodHoundiga „häkkima" hakkad. Skript tuvastab domeeni ise, nii et `hkhk.local` sobib.
+
+> **Miks:** needsamad väärseadistused (liigsed õigused, nõrgad paroolid) **ongi labori sisu** — nemad moodustavad ründeteed, mida sa hiljem leiad ja ära kasutad. Pärast skripti jätka **ründajana** kontoga `jaan.tamm` / `Suvi2026!` ja leia teed ise BloodHoundis.
+
+---
+
 ## Samm 0 — Kontrolli, et keskkond töötab
 
-Enne tööriistu veendu, et Kali **näeb** domeenikontrollerit ja oskab domeeni nime lahendada.
+Edasised sammud tee **Kalis**. Esmalt veendu, et Kali **näeb** domeenikontrollerit ja oskab domeeni nime lahendada.
 
 ```bash
 ping -c2 10.0.30.10                                    # kas DC vastab?

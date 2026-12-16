@@ -18,8 +18,16 @@ Miinimumnõuded:
   olemas kõigis PHP 7.x ja 8.x versioonides, sh funktsioon `multi_query()`, mida
   `otsing.php` manipuleerimise demoks kasutab.
 - **Apache 2.4 või uuem** koos mooduliga `libapache2-mod-php`.
-- **MySQL 5.7+ VÕI MariaDB 10.x+** (Debian/Ubuntu vaikevalik on MariaDB, mis on
-  MySQL-iga ühilduv).
+- **MariaDB 10.x+** (eelistatud — `paigaldus.sh` paigaldab selle). MySQL 8 ka sobib
+  Laborite 1–6 ja 8 jaoks, kuid **Labor 7** (`INTO OUTFILE`) võib MySQL 8 puhul
+  nurjuda: AppArmori profiil `/etc/apparmor.d/usr.sbin.mysqld` blokeerib kirjutuse
+  veebikausta. Seega: MySQL "VÕI" MariaDB asemel **kasuta MariaDB-d**.
+
+> **PHP 8.1 / 8.3 ja uuemad töötavad.** Fail `config.php` sisaldab rida
+> `mysqli_report(MYSQLI_REPORT_OFF)`, mis taastab vana veakäitumise (vigane päring
+> tagastab `false`, ei viska erandit). **Ilma selle reata katkeks veapõhine
+> süstimine PHP 8.1+ peal fataalse veaga.** Vana PHP-d EI ole vaja — jää kaasaegse,
+> paigatud versiooni juurde.
 
 Ubuntu LTS-väljaannete **vaikeversioonid** (apt-ist, ilma lisarepodeta):
 
@@ -236,6 +244,10 @@ paroolide hoidmiseks ohtlik ja mida kasutada selle asemel?
    ```
 
 **Oodatav tulemus:** hinnad nullis, uus kasutaja `hacker`, logid tühjad.
+
+> **Lähtestamine.** Labor 5 muudab päris andmeid. Algseisu taastamiseks VM-is
+> `sudo mysql < andmebaas.sql`; Dockeris `docker compose down -v && docker compose up --build -d`.
+
 **Kontrollküsimused:** Miks `toode.php`-s (mis kasutab `mysqli_query`-t) stacked
 query EI tööta, aga `otsing.php`-s (mis kasutab `multi_query`-t) töötab? Mida see
 ütleb `multi_query` kasutamise kohta?

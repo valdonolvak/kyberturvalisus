@@ -94,6 +94,16 @@ internetiga väljapoole — seepärast on ründamine siin ohutu ja lubatud.
 Küsi see õpetajalt või vaata ohvermasina töölaualt. Asenda `<ip>` kõikjal selle
 tegeliku aadressiga.
 
+> **Labori kaks faasi — loe tähelepanelikult.**
+> - **Ründefaas (Ülesanded 1–8):** töötad **ainult Kalist üle võrgu** ega logi
+>   ohvermasinasse sisse.
+> - **Kaitsefaas (Ülesanne 9):** parandad vigast koodi. Seda teed **oma
+>   laborieksemplaris** (Dockeri koopia või õpetaja jagatud failid), **mitte** ei
+>   logi ohvermasinasse. Õpetaja ütleb, kumba moodi su rühm kaitsefaasi teeb.
+>
+> **Ajakulu:** umbes 2 × 4 tundi (ründefaas + kaitsefaas). **Eelteadmised:** SQL-i
+> ei pea oskama — kõik vajalik on allpool seletatud.
+
 ---
 
 ## 4. Ettevalmistus (tee need sammud enne rünnakuid)
@@ -314,8 +324,18 @@ alati sama räsi, ja levinud paroolide räsid on juba valmis tabelites olemas.
    ```bash
    hashcat -m 0 -a 0 hash.txt /usr/share/wordlists/rockyou.txt
    ```
+   > **Kui `hashcat` ütleb "No devices found/left"** (virtuaalmasinas pole sageli
+   > sobivat GPU-/OpenCL-tuge), lisa lipp `--force`:
+   > ```bash
+   > hashcat -m 0 -a 0 --force hash.txt /usr/share/wordlists/rockyou.txt
+   > ```
+   > või kasuta hoopis `john`-i (töötab VM-is alati, ei vaja GPU-d):
+   > ```bash
+   > john --format=raw-md5 --wordlist=/usr/share/wordlists/rockyou.txt hash.txt
+   > john --show --format=raw-md5 hash.txt   # näitab leitud parooli
+   > ```
 
-**Mida sa näed:** `hashcat` leiab, et `827ccb0e...` vastab paroolile **`12345`**.
+**Mida sa näed:** tööriist leiab, et `827ccb0e...` vastab paroolile **`12345`**.
 
 **Mida see tähendab:** isegi "peidetud" (räsitud) paroolid pole kaitstud, kui kasutada
 nõrka algoritmi (MD5) ja nõrku paroole. Siit tuleb oluline õppetund kaitse jaoks:
@@ -349,6 +369,43 @@ Jäta meelde — kaitse osas tuleme selle juurde tagasi.
 
 ---
 
+### Andmebaasi lähtestamine (kui "rikkusid" andmed ära)
+
+Ülesanne 8 muudab päris andmeid (hinnad, kasutajad, logid). Kui tahad algseisu
+tagasi või järgmine õppija alustab puhtalt lehelt, tuleb andmebaas lähtestada.
+Küsi õpetajalt, kumb variant teie laboris kehtib:
+
+- **Docker-eksemplaris** (su enda masinas):
+  ```bash
+  cd docker && docker compose down -v && docker compose up --build -d
+  ```
+- **Jagatud VM-is** (teeb õpetaja või ründajal on selleks ligipääs):
+  ```bash
+  sudo mysql < andmebaas.sql
+  ```
+  Skript algab reaga `DROP DATABASE IF EXISTS pood`, seega loob kõik testandmed
+  puhtalt uuesti.
+
+---
+
+### ÜLESANNE 8.5 (valikuline) — Vaata, kuidas rünnak logis välja näeb
+
+**Eesmärk:** mõista, et iga rünnak jätab **jälje** — kaitsja leiab selle logist.
+
+Oma laborieksemplaris (Docker või õpetaja näidatuna) vaata veebiserveri logi:
+```bash
+# Docker:
+cd docker && docker compose logs web | grep -Ei "union|or%201|sleep|outfile"
+# VM-is:
+sudo grep -Ei "union|or 1=1|sleep|outfile" /var/log/apache2/access.log
+```
+
+**Mida sa näed:** oma payload'id (nt `UNION SELECT`, `OR 1=1`, `SLEEP`) ilmuvad
+päringuteedes. **Mõtle järele:** just nende mustrite järgi tuvastab kaitsja rünnaku
+(veebirakenduse tulemüür WAF, logiseire). Rünnakut on raske jäljetult teha.
+
+---
+
 ### ÜLESANNE 9 — Paranda viga ära ja tõesta, et rünnak enam ei tööta (kaitse)
 
 **Eesmärk:** kõige tähtsam osa — õppida viga **kinni panema**.
@@ -360,6 +417,22 @@ Jäta meelde — kaitse osas tuleme selle juurde tagasi.
    - `http://<ip>/toode_turvaline.php?id=1 OR 1=1` → kuvatakse ainult **1** toode (rünnak **nurjus**).
    - `http://<ip>/toode_turvaline.php?id=-1 UNION SELECT 1,kasutaja,parool,4,5 FROM kasutajad` → **tühi** tulemus.
 3. **Ava mõlema faili kood** (`toode.php` ja `toode_turvaline.php`) ja võrdle.
+   Failid leiad **oma laborieksemplarist** (Dockeri kaustast `SQL-injektsiooni-labor/`
+   või õpetaja jagatud failidena). Vaata, mille poolest turvaline versioon erineb.
+4. **(Praktiline kaitseosa) Paranda ise haavatav leht oma eksemplaris.**
+   - Failis `login.php` asenda stringide liitmine ettevalmistatud päringuga
+     (`mysqli_prepare` + `mysqli_stmt_bind_param`), nagu `toode_turvaline.php`-s.
+   - Failis `otsing.php` asenda `mysqli_multi_query` tavalise `mysqli_query`-ga
+     (nii ei saa enam mitut käsku korraga ehk stacked queries) **ja** kasuta
+     parameetristatud `LIKE`-päringut.
+   - Lae muudatus uuesti sisse:
+     ```bash
+     # Docker: ehita web uuesti (võtab muudetud failid kaasa)
+     cd docker && docker compose up --build -d
+     ```
+5. **Tõesta, et rünnak enam ei tööta.** Proovi uuesti Ülesande 6 (login bypass:
+   `admin' -- `) ja Ülesande 8 (`'; UPDATE tooted SET hind=0; -- `) rünnakuid oma
+   parandatud lehe vastu → need peavad **nurjuma**.
 
 **Mida sa näed koodis:** turvaline versioon kasutab **ettevalmistatud päringut**
 (*prepared statement*):

@@ -48,6 +48,11 @@ cd docker && docker compose up --build -d
 | `haavatav_server.sh` | Serveri tahtlik nõrgestamine (VM) |
 | `docker/` | docker-compose variant |
 
+> **Kellele mis juhend.** Õpilasele anna **ainult `OPILASE_JUHEND.md`**. Failid
+> `PAIGALDUS.md` ja `LABORITOOD.md` on **õpetaja materjal** — need sisaldavad valmis
+> payload'e ja vastuseid. Kuna see repo on avalik, kaalu õpilastele eraldi koopia
+> jagamist ilma nende kahe failita, et lahendusi ette ära ei antaks.
+
 ## Laborite ülevaade (vt `LABORITOOD.md`)
 
 1. Luure ja haavatavuse tuvastamine

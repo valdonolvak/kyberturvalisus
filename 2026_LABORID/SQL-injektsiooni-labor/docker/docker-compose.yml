@@ -33,6 +33,11 @@ services:
       context: ..
       dockerfile: docker/web/Dockerfile
     container_name: labor_web
+    # Labor 7: tagame, et jagatud upload-köide on KINDLASTI kirjutatav,
+    # olenemata sellest, kumb konteiner nimega köite esimesena algväärtustab
+    # (nimega köide ei pruugi Dockerfile'i `chmod 777` üle kanda, kui db
+    # konteiner jõuab köite enne hõivata). Seejärel käivitame Apache.
+    command: bash -c "chmod 777 /var/www/html/upload 2>/dev/null; exec apache2-foreground"
     ports:
       - "8080:80"
     environment:

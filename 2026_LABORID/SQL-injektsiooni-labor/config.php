@@ -4,6 +4,20 @@
    SQL-süstimise labor (AINULT laborikeskkonnas!)
    ===================================================================== */
 
+/* ---------------------------------------------------------------------
+   PHP 8.1+ ÜHILDUVUS — OLULINE labori toimimiseks!
+   ---------------------------------------------------------------------
+   Alates PHP 8.1-st viskab mysqli vigase päringu korral ERANDI
+   (mysqli_sql_exception) ega tagasta enam lihtsalt false't. Labori lehed
+   (toode.php, otsing.php, login.php) toetuvad aga vanale käitumisele, kus
+   vea korral saab selle kätte funktsiooniga mysqli_error(). Ilma selle
+   reata katkeks veapõhine (error-based) süstimine fataalse PHP-veaga ja
+   õppija ei näeks lehe enda punast veakasti. Lülitame erandid välja ->
+   taastame vana käitumise. Nii töötab labor PHP 7.2 ... 8.3+ peal.
+   (NB: päris rakenduses JÄTA mysqli_report sisse ja püüa erandeid kinni.)
+   --------------------------------------------------------------------- */
+mysqli_report(MYSQLI_REPORT_OFF);
+
 // Andmebaasi ühenduse parameetrid.
 // Loeme need keskkonnamuutujatest, kui need on seatud (Docker), muidu
 // kasutame vaikeväärtusi (otse Ubuntu/Debiani serveris = localhost).

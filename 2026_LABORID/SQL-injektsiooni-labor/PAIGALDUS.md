@@ -309,5 +309,7 @@ Võrdle `toode.php` (haavatav) ja `toode_turvaline.php` (kaitstud). Peamised ree
 6. Kirjuta lühike analüüs: milline haavatavus oli ohtlikem ja miks; millised
    kaitsemeetmed oleksid selle ära hoidnud.
 
-**Hindamise soovitus:** rünnakute teostus + ekraanipildid (50%), parandatud kood
-(30%), analüüs (20%).
+**Hindamise soovitus** (sama skaala kui `LABORITOOD.md`-s, et juhendid ei räägiks
+vastu): Laborid 1–6 teostatud + ekraanipildid payload'idega (50%), Labor 7
+edasijõudnutele (10%), Labor 8 parandatud kood töötab (25%), analüüs ohtlikeimast
+haavatavusest + kaitsemeetmetest (15%).

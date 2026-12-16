@@ -8,13 +8,30 @@ paigaldatud Docker.
 
 ## Eeldused
 
-Debiani/Ubuntu masinas:
+**Ubuntu 22.04 / 24.04** (lihtsaim — pakett `docker-compose-v2` on apt-is olemas):
 
 ```bash
 sudo apt update
 sudo apt install -y docker.io docker-compose-v2
 sudo systemctl enable --now docker
 ```
+
+**Debian 12** — paketti `docker-compose-v2` **ei ole** Debiani apt-is. Kasuta Dockeri
+ametlikku repo (annab käsu `docker compose`):
+
+```bash
+sudo apt update && sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+sudo systemctl enable --now docker
+```
+
+> **Soovitus:** kui saad valida, kasuta **Ubuntu 24.04** web-labori masinat — siis
+> tuleb `docker compose` otse apt-ist ilma lisarepota.
 
 ## Käivitamine
 
@@ -61,8 +78,10 @@ http://<hosti-ip>:8080/toode.php?id=1 OR 1=1
 - `INTO OUTFILE '/var/www/html/upload/shell.php'` kirjutab jagatud köitesse, mida
   web-konteiner serveerib aadressil `http://<hosti-ip>:8080/upload/shell.php?cmd=id`.
 
-Kui OUTFILE annab õiguste vea, kontrolli, et köide `upload` on kirjutatav
-(esmakäivitusel kandub `chmod 777` Dockerfile-ist köitesse).
+`web`-konteiner teeb käivitusel `chmod 777 /var/www/html/upload` (vt
+`docker-compose.yml` → `command:`), seega köide on kirjutatav olenemata sellest,
+kumb konteiner selle esimesena algväärtustab. Kui OUTFILE siiski õiguste vea annab,
+lähtesta köide: `docker compose down -v && docker compose up --build -d`.
 
 ## VM vs Docker — kumba kasutada?
 
